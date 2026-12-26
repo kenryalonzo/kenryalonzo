@@ -33,7 +33,11 @@ I work mostly in **TypeScript**, **React Native** and **Node.js**. The Python an
 | ---: | ---: | ---: |
 | 84 | 46 | 1 |
 
-Relevé automatique du 2026-12-26 UTC · Public repositories only, excluding forks and this profile.
+**Langages principaux · Top languages**　TypeScript × 23 · Python × 13 · HTML × 12 · C × 9
+
+[Journal / Daily log](journal/2026-12.md) · [Archives](journal/) · 2026-12-26 UTC
+
+Relevé automatique par GitHub Actions · Automated snapshot of public repositories, excluding forks and this profile.
 <!-- public:end -->
 
 [Mes dépôts publics](https://github.com/kenryalonzo?tab=repositories) · [Méthode de calcul](scripts/profile.mjs)
