@@ -1,0 +1,28 @@
+name: Public profile report
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: public-profile
+  cancel-in-progress: false
+jobs:
+  report:
+    if: github.repository == 'kenryalonzo/kenryalonzo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: node scripts/profile.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Publish daily snapshot
+        run: |
+          git diff --quiet -- README.md && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md
+          git commit -m 'docs(profile): update automated public metrics'
+          git push origin HEAD:main
