@@ -1,0 +1,73 @@
+name: Journal and contribution check
+on:
+  schedule:
+    - cron: '10 16 * * *' # 17:10 in Douala
+    - cron: '26 4 * * *'  # Read-only check after overnight indexing
+  workflow_dispatch:
+    inputs:
+      yesterday:
+        description: 'Inspect yesterday instead of today (manual checks never publish)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    if: github.repository == 'kenryalonzo/kenryalonzo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      day: ${{ steps.plan.outputs.day }}
+      missing: ${{ steps.plan.outputs.missing }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - run: node test/check-profile.test.mjs
+      - id: plan
+        run: node scripts/check-profile.mjs plan
+        env:
+          CLOCK: ${{ github.event.schedule }}
+          YESTERDAY: ${{ inputs.yesterday }}
+
+  recover:
+    needs: inspect
+    if: github.event_name == 'schedule' && github.event.schedule == '10 16 * * *' && needs.inspect.outputs.missing == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: public-profile
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Publish once if the regular run has not already done so
+        run: node scripts/journal.mjs publish
+        env:
+          EXPECTED_DAY: ${{ needs.inspect.outputs.day }}
+          GH_TOKEN: ${{ github.token }}
+
+  verify:
+    needs: [inspect, recover]
+    if: "!cancelled() && needs.inspect.result == 'success'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check the journal commit, its origin and the public calendar
+        run: node scripts/check-profile.mjs verify
+        env:
+          EXPECTED_DAY: ${{ needs.inspect.outputs.day }}
+          GH_TOKEN: ${{ github.token }}

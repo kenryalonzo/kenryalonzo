@@ -7,6 +7,7 @@ assert(['publish', 'audit'].includes(mode));
 const git = (...args) => execFileSync('git', args, {encoding: 'utf8', timeout: 30_000});
 const dateOf = ms => new Date(ms).toISOString().slice(0, 10);
 const day = dateOf(Date.now() - (mode === 'audit' ? 86_400_000 : 0));
+if (process.env.EXPECTED_DAY) assert.equal(day, process.env.EXPECTED_DAY, 'Refusing a late recovery across UTC midnight');
 const journal = 'journal/' + day.slice(0, 7) + '.md';
 
 function snapshot(text) {
